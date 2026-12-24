@@ -3,12 +3,12 @@
 **Client:** Sri Lakshmi Chilli Traders, Guntur  
 **Project:** Dry Chilli Trading Analytics  
 **Release:** 1.0.0  
-**Design version:** 0.2 (updated with client clarifications; pending confirmation of assumptions and design approval)  
+**Design version:** 0.3 (updated with all client clarifications received on 24 December 2026; provisional assumptions retained; formal design approval pending)  
 **Prepared:** 24 December 2026  
-**Status:** Updated 24 December 2026; client has answered open points 1–3. Assumptions 4–10 are awaiting confirmation; design approval is still pending.  
+**Status:** Updated 24 December 2026 after the client's latest replies. D-001–D-005 and D-010 are confirmed; D-006–D-009 remain provisional working assumptions that the client instructed the team to use for current calculations. Formal design approval remains pending.  
 **Requirements baseline:** LogicVeda BRD LV/DEL/BRD/2026-251 v1.0; public market data delivery note LV/DEL/NOTE/2026-151 v1.0
 
-> This document is a proposed implementation design, not evidence of client approval. Work beyond the first data slice remains paused until written approval or written authorization is recorded.
+> This document is a proposed implementation design, not evidence of client approval. The first data slice is limited to its authorized scope; work beyond it remains paused until written design approval or explicit written authorization is recorded.
 
 ## 1. Purpose and scope
 
@@ -223,56 +223,47 @@ List every issue, validation rule, affected row count, correction or set-aside t
 
 ## 11. First data slice and approval gate
 
-The BRD timeline calls for a first working slice by Day 10: all twelve files loaded with counts reconciled, and one month of public prices joined. This is a controlled first slice, not permission to proceed with the full build.
+The BRD timeline calls for a first working slice by Day 10: all twelve files loaded with counts reconciled, and one month of public prices joined. The first data slice is limited to that scope and must be reproducible, privacy-safe and fully reconciled. Do not expand implementation beyond this first data slice until written design approval or explicit written authorization is received. Record the scope and evidence of any authorization before proceeding.
 
-Submit this design for written approval before implementing the first slice. After approval/authorization, implement the smallest end-to-end slice using all twelve file row counts plus one month of public market data, and present the reconciliation and one benchmark join for review. Do not expand beyond the approved slice until written approval/authorization is recorded.
+## 12. Client decisions and provisional working assumptions
 
-## 12. Client clarifications and provisional assumptions
+### 12.1 Confirmed decisions
 
-### 12.1 Client-confirmed decisions (24 December 2026)
+The following decisions were explicitly confirmed or accepted in writing by Sravani Koneru on 24 December 2026:
 
-1. **Storage name without lot code — confirmed:** match using storage name and variety, then allocate to the oldest stock. Implement this as a deterministic matching rule and flag ambiguous cases (for example, multiple candidate lots with indistinguishable dates) rather than guessing.
-2. **Variety 341 — confirmed:** compare with Guntur “Byadgi” where Guntur publishes it; otherwise compare with “Other”. Record which benchmark label was used for each comparison.
-3. **Tallu sold to masala companies — confirmed:** compare against the Guntur market using the minimum price as the benchmark.
+1. **D-001 — Storage name without lot code:** match by storage name and variety to the oldest stock (FIFO). Preserve the allocation trace and flag ambiguous matches rather than guessing.
+2. **D-002 — Variety 341 benchmark:** use Guntur “Byadgi” where published; otherwise use “Other”. Record the actual benchmark label used.
+3. **D-003 — Tallu benchmark:** compare Tallu sales, including sales to masala companies, against Guntur minimum price.
+4. **D-004 — Sale receipt date:** `PAY_DATE` is the date payment was received. Calculate receipt delay as `PAY_DATE - TXN_DATE` in calendar days. If missing or invalid, mark the delay unavailable; do not impute a date.
+5. **D-005 — Amount tolerance:** preserve source `AMOUNT`; calculate normalized quantity (qtl) × normalized rate (Rs/qtl) separately. Flag an absolute difference greater than ₹1.00 per transaction. Do not overwrite source amount or reject a transaction solely due to this discrepancy.
+6. **D-010 — Public market mapping:** use exact Guntur APMC source market and variety labels with documented mappings. For variety 341, use Byadgi where published, otherwise Other. For other varieties, flag unresolved comparisons when multiple candidates remain plausible; do not average or silently select a candidate.
 
-### 12.2 Client-confirmed decisions and remaining assumptions
+### 12.2 Provisional working assumptions — use for current calculations
 
-The following decisions were received in writing from Sravani Koneru on 24 December 2026:
+Sravani has explicitly stated that she has not decided D-006 through D-009. In her latest reply on 24 December 2026, she instructed the team to use these assumptions for current calculations and keep each one traceable so it can be changed when she provides a decision. Her acknowledgement at 10:55 am reiterated that this is the expected treatment. These are **not confirmed client rules**.
 
-1. **Storage name without lot code — confirmed:** match by storage name and variety to the oldest stock (FIFO).
-2. **Variety 341 — confirmed:** compare with Guntur “Byadgi” where that price is published; otherwise use “Other”.
-3. **Tallu — confirmed:** compare against the Guntur market minimum price, including Tallu sold to masala companies.
-4. **Sale receipt date — confirmed:** `PAY_DATE` is the date payment was received. Calculate receipt delay as `PAY_DATE - TXN_DATE` in calendar days. If the date is missing or invalid, retain the sale and mark receipt delay unavailable; do not impute a date.
+- **D-006 — Weight loss:** provisionally apply 1% compounded monthly, prorated using actual holding days divided by 30. Remaining-weight factor: `0.99 ** (holding_days / 30)`. Retain original quantity, holding days and calculated remaining-weight factor.
+- **D-007 — Interest:** provisionally use simple interest at 12% per annum on buying value: `buying_value * 0.12 * holding_days / 365`. Use actual calendar days.
+- **D-008 — Rent:** provisionally apply one seasonal charge of ₹180 per bag per lot, capped at one season of up to nine months; do not apply a second seasonal charge. Flag lots held for more than nine months. Retain bag count, holding duration and rent charged.
+- **D-009 — Stemless adjustment:** provisionally apply an 8% uplift to the selected benchmark: `selected_benchmark * 1.08`, rounded to two decimal places. Retain both original and adjusted benchmark values.
 
-The client replied on 24 December 2026. D-005 (₹1.00 amount tolerance) and D-010 (public variety mapping approach) are confirmed. The client has not decided calculation conventions D-006 through D-009. The exact working assumptions currently used are listed below; they remain provisional and are not client-approved rules:
-
-5. **AMOUNT reconciliation tolerance — confirmed:** retain source `AMOUNT` unchanged and calculate a separate derived amount as normalized quantity (qtl) × normalized rate (Rs/qtl). Use an absolute tolerance of **₹1.00 per transaction**. If the absolute difference is greater than ₹1.00, flag the transaction for review; do not overwrite the source amount and do not reject the transaction solely because of the discrepancy. Report the count and total value of flagged differences. Sravani accepted this tolerance on 24 December 2026.
-6. **Weight loss:** provisionally apply 1% compounded monthly and prorate partial months using actual holding days divided by 30. The remaining weight factor is `0.99 ** (holding_days / 30)`. Preserve the original and calculated quantities and expose this convention in the lot calculation.
-7. **Interest:** provisionally use simple interest at 12% per annum on buying value, calculated as `buying_value × 0.12 × actual_holding_days / 365`. Use actual calendar days, not rounded display months.
-8. **Rent beyond nine months:** provisionally charge ₹180 per bag once per lot, capped at one season of up to nine months; do not add a second seasonal charge. Flag lots held longer than nine months so the effect of this assumption is visible. Client confirmation is required.
-9. **Stemless adjustment:** provisionally apply the 8% uplift to whichever grade benchmark is selected (Best/maximum, Medium/modal, Tallu/minimum, and the confirmed variety-341 fallback). Calculate `adjusted_benchmark = selected_benchmark × 1.08` and round to two decimal places. Show both unadjusted and adjusted benchmark values. Client confirmation is required.
-10. **Public market variety mapping — confirmed:** use the exact Guntur APMC market label and public variety label from the selected source, and maintain a documented mapping to the client variety. For variety 341, use Byadgi where published, otherwise Other. For other client varieties, use an exact or explicitly documented mapping; where multiple public varieties remain plausible and no mapping resolves them, do not average or choose silently—mark the comparison unresolved. Record the source market label and mapping used for each comparison. Sravani accepted this handling on 24 December 2026.
-
-### 12.3 Latest client response and remaining assumptions
-
-On 24 December 2026, Sravani confirmed the ₹1.00 tolerance in item 5 and accepted the unresolved-comparison handling in item 10. She has not decided items 6–9 and asked that the working assumptions be recorded and disclosed. The current assumptions are: (6) 1% compounded monthly, prorated using actual holding days / 30; (7) simple interest at 12% p.a. using actual holding days / 365; (8) one ₹180 per bag seasonal rent charge per lot, capped at nine months, with longer holds flagged; and (9) apply an 8% uplift to the selected benchmark and round to two decimal places. These four assumptions remain provisional, must be visible in calculations, and must not be described as client-approved. Update this log and the design if Sravani later confirms or changes them.
+Every output affected by D-006 through D-009 must identify the assumption/version used. Do not describe these assumptions as client-confirmed policy. When Sravani provides a decision, update this section, `decision_log.md`, affected measure definitions, implementation and tests together.
 
 ## 13. Approval and change record
 
 | Item | Status / record |
 |---|---|
 | Design drafted | 24 December 2026 |
-| Client answers to questions 1–4 received | 24 December 2026 |
-| Client confirmed amount tolerance (D-005) and market mapping approach (D-010) | 24 December 2026 |
-| Working assumptions D-006 to D-009 disclosed; client has not decided them | 24 December 2026 |
-| Assumptions for questions 5–10 prepared for confirmation | 24 December 2026 |
-| Assumptions 5–10 sent to client | 24 December 2026 |
+| Client clarifications D-001–D-005 and D-010 received/confirmed | 24 December 2026 |
+| D-006–D-009 disclosed as provisional working assumptions | 24 December 2026 |
+| Client instructed team to use D-006–D-009 for current calculations and keep them traceable | 24 December 2026 |
+| Client acknowledged the treatment at 10:55 am and stated there are no new questions to add at this stage | 24 December 2026 |
 | Submitted to client for design approval | Pending |
 | Submission channel | Team Workspace; client contact: Sravani Koneru |
 | Client written design approval | Pending |
 | Approval date / evidence | Pending |
 | First-slice authorization | Pending |
-| Permission to proceed beyond first slice | **No — blocked pending written approval/OK** |
+| Permission to proceed beyond first slice | **No — blocked pending written design approval or explicit written authorization** |
 
 Changes requested by the client will be logged with impact, effort and risk; the BRD states one Week 2 change request should receive a response within two working days. Friday status notes are due by 6 pm and must state completed work, next work, blockers and pending client questions.
 
