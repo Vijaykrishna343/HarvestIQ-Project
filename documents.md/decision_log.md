@@ -3,7 +3,7 @@
 **Client:** Sri Lakshmi Chilli Traders, Guntur  
 **Project:** HarvestIQ Phase 1 — Dry Chilli Trading Analytics  
 **Owner / Single Point of Contact (SPOC):** Vijay Krishna  
-**Last updated:** 26 December 2026 (9:36 am client acknowledgement)  
+**Last updated:** 28 December 2026 (9:36 am client acknowledgement)  
 **Document status:** Working project record; design approval is pending
 
 ## 1. Purpose and status definitions
@@ -36,6 +36,8 @@ This log records client decisions and working assumptions that affect the Phase 
 | D-016 | Missing exact-date public market price | Use an exact-date Guntur market observation for the primary comparison. If no valid observation exists for the transaction date and mapped variety, mark the benchmark unavailable; do not carry forward a previous trading day's price in the primary result. Record missing dates. | Provisional working assumption | Sravani's replies, 26 Dec 2026, 9:29 am and 9:36 am: not decided; instructed the team to retain this as provisional and identify exactly which assumption is used in each calculation. No silent price substitution; any separately approved proxy analysis must be labelled separately. |
 | D-017 | Valuation of unsold stock at reporting cut-off | Provisionally value open lots using the latest available mapped Guntur benchmark on or before the reporting cut-off, applying the applicable grade benchmark and any applicable stalk treatment. Record the benchmark date, source, mapping and age. If no reliable mapping/benchmark exists, leave the valuation unavailable rather than infer one. | Provisional working assumption | Sravani's replies, 26 Dec 2026, 9:29 am and 9:36 am: not decided; instructed the team to retain this as provisional and identify exactly which assumption is used in each calculation. This is a provisional closing-valuation convention, not a confirmed client policy. |
 
+| D-018 | White-patch lot treatment | BRD does not define grade mapping, benchmark, discount/premium or rejection rule. Proposed safe handling: retain indicator separately; do not invent grade or price adjustment; if recorded grade is Tallu, apply confirmed D-003 minimum benchmark; otherwise require approved mapping or mark comparison unresolved. | Open — client direction required | Raised in Sravani's design review, 28 Dec 2026. Not confirmed and not authorized as a provisional pricing assumption. |
+
 ## 3. Implementation and traceability requirements
 
 1. Preserve raw source values. Standardized or derived values must be stored separately and traceable to the source transaction.
@@ -65,3 +67,9 @@ On 26 December 2026 at 9:29 am, Sravani replied to the consolidated follow-up qu
 At 9:36 am on 26 December 2026, Sravani reiterated that D-011 through D-017 remain undecided and provisional. She specifically instructed the team to continue showing exactly which assumption was used in each calculation and stated that she will confirm or correct the assumptions when she decides.
 
 **Current register status:** D-001–D-005 and D-010 are Confirmed. D-006–D-009 and D-011–D-017 are Provisional working assumptions. Formal design approval remains pending.
+
+## 7. Client design review — 28 December 2026
+
+Sravani explicitly stated that the design is not approved. She requested a per-lot current-value comparison with rent, weight loss and interest as separate deductions; reiterated confirmed FIFO matching by storage name and variety; reiterated the variety 341 Byadgi/Other rule and Tallu minimum-price rule; requested an explicit white-patch rule; required every provisional assumption and its application to be recorded; and requested first-slice row accounting and risks. She also said she had not seen the full design document and had judged only the summary.
+
+Design version 0.4 addresses the requested revisions. D-018 remains open because the BRD does not define a white-patch pricing rule. Formal approval remains pending.
